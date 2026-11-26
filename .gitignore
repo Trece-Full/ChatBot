@@ -1,0 +1,21 @@
+# Entornos y caché de Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Base vectorial generada localmente (se reconstruye al ejecutar)
+chroma_db/
+
+# Gradio
+.gradio/
+flagged/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Documentos de la materia (no van al repositorio)
+*.pdf
