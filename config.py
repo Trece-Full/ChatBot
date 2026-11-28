@@ -51,7 +51,10 @@ MAX_TOKENS = 512
 # ---------------------------------------------------------------------------
 # RAG
 # ---------------------------------------------------------------------------
-MODELO_EMBEDDINGS = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+# E5 multilingüe: entrenado para buscar pasajes a partir de preguntas.
+# Requiere anteponer "query: " a las preguntas y "passage: " a los fragmentos
+# (se hace en rag.py). Si lo cambian, hay que reconstruir la base: python rag.py
+MODELO_EMBEDDINGS = "intfloat/multilingual-e5-base"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 K_FRAGMENTOS = 4               # Fragmentos recuperados por pregunta

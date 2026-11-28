@@ -14,6 +14,7 @@ import shutil
 import config  # noqa: F401  (define USER_AGENT antes de importar los loaders)
 from langchain_chroma import Chroma
 from langchain_community.document_loaders import TextLoader, WebBaseLoader
+from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -28,14 +29,38 @@ def _limpiar(texto: str) -> str:
     return texto.strip()
 
 
+# Partes de la página que se repiten en todo el sitio (menús, barra de gob.mx,
+# migas de pan, pie con la dirección) y solo meten ruido en los fragmentos.
+# Los datos de contacto ya están en datos/contacto_itt.md.
+_RUIDO = ["script", "style", "noscript", "header", "nav", "footer",
+          "#breadcrumb", "#pie", "#contacto", "#sidebar", ".loading-indicator"]
+
+
+def cargar_url(url: str) -> Document:
+    """Descarga una página y conserva solo su contenido principal."""
+    soup = WebBaseLoader(url).scrape()
+    titulo = soup.title.get_text(strip=True) if soup.title else ""
+    # Sitio del ITT: el contenido va en <main>. Documentos de st03 (p. ej. el
+    # reglamento): en #page-container.
+    contenido = (soup.find("main") or soup.find(id="page-container")
+                 or soup.body or soup)
+    for selector in _RUIDO:
+        for elemento in contenido.select(selector):
+            elemento.decompose()
+    # Sin separador: el reglamento (PDF convertido a HTML) parte las palabras
+    # en varios <span>, y un separador las cortaría ("Com unidad").
+    texto = contenido.get_text()
+    return Document(page_content=f"{titulo}\n\n{texto}",
+                    metadata={"source": url, "title": titulo})
+
+
 def cargar_documentos():
     """Descarga las URLs del ITT y lee los archivos de la carpeta de datos."""
     documentos = []
 
     for url in URLS_ITT:
         try:
-            docs = WebBaseLoader(url).load()
-            documentos.extend(docs)
+            documentos.append(cargar_url(url))
             print(f"  [ok]    {url}")
         except Exception as e:  # una URL caída no debe tumbar todo el sistema
             print(f"  [error] {url} -> {e}")
@@ -51,7 +76,13 @@ def cargar_documentos():
 
 
 def _embeddings():
-    return HuggingFaceEmbeddings(model_name=MODELO_EMBEDDINGS)
+    # Los modelos E5 esperan los prefijos "query: " (preguntas) y "passage: "
+    # (fragmentos); sin ellos la búsqueda pierde bastante precisión.
+    return HuggingFaceEmbeddings(
+        model_name=MODELO_EMBEDDINGS,
+        encode_kwargs={"prompt": "passage: ", "normalize_embeddings": True},
+        query_encode_kwargs={"prompt": "query: ", "normalize_embeddings": True},
+    )
 
 
 def construir_base():
@@ -87,7 +118,13 @@ def obtener_retriever(reconstruir: bool = False):
                   vectorstore._collection.count(), "fragmentos")
     if vectorstore is None:
         vectorstore = construir_base()
-    return vectorstore.as_retriever(search_kwargs={"k": K_FRAGMENTOS})
+    # MMR (Maximal Marginal Relevance): de los fragmentos más parecidos elige
+    # los más variados entre sí. Así una página con muchos fragmentos (p. ej.
+    # la de Sistemas) no acapara todo el contexto y deja fuera otras fuentes.
+    return vectorstore.as_retriever(
+        search_type="mmr",
+        search_kwargs={"k": K_FRAGMENTOS, "fetch_k": 20},
+    )
 
 
 if __name__ == "__main__":

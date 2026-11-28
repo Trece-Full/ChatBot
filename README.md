@@ -55,7 +55,8 @@ Proyecto final de la materia de Inteligencia Artificial.
 ## Pruebas
 
 ```bash
-python probar_escenarios.py
+python probar_escenarios.py   # respuestas completas (requiere LM Studio)
+python probar_rag.py          # solo la recuperación del RAG (no requiere LM Studio)
 ```
 
 Ejecuta los casos de uso de cada perfil, preguntas fuera de tema e intentos de manipulación del prompt, y guarda una tabla con las respuestas en `pruebas/resultados_<fecha>.md`.
