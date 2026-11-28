@@ -4,7 +4,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
 from config import (LMSTUDIO_API_KEY, LMSTUDIO_URL, MAX_TOKENS, MODELO,
-                    TEMPERATURA, TURNOS_HISTORIAL)
+                    RAZONAMIENTO, TEMPERATURA, TURNOS_HISTORIAL)
 from prompts import PERFIL_DEFAULT, construir_system_prompt
 from rag import obtener_retriever
 
@@ -14,6 +14,7 @@ llm = ChatOpenAI(
     model=MODELO,
     temperature=TEMPERATURA,
     max_tokens=MAX_TOKENS,
+    reasoning_effort=RAZONAMIENTO,
 )
 retriever = obtener_retriever()
 

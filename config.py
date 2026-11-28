@@ -48,6 +48,11 @@ MODELO = "google/gemma-4-e4b"   # Identificador del modelo cargado en LM Studio
 TEMPERATURA = 0
 MAX_TOKENS = 512
 
+# Gemma 4 "piensa" antes de responder (en inglés y sin mostrarlo en el chat).
+# Ese razonamiento consumía casi todos los MAX_TOKENS, cortaba la respuesta y
+# hacía que el chat pareciera congelado. "none" lo desactiva.
+RAZONAMIENTO = "none"
+
 # ---------------------------------------------------------------------------
 # RAG
 # ---------------------------------------------------------------------------
