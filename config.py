@@ -46,7 +46,7 @@ MODELO = "google/gemma-4-e4b"   # Identificador del modelo cargado en LM Studio
 
 # Temperatura 0: respuestas deterministas, sin "creatividad" que invente datos.
 TEMPERATURA = 0
-MAX_TOKENS = 512
+MAX_TOKENS = 2048              # Incluye el razonamiento del modelo y la respuesta
 
 # Gemma 4 "piensa" antes de responder (en inglés y sin mostrarlo en el chat).
 # Ese razonamiento consumía casi todos los MAX_TOKENS, cortaba la respuesta y
@@ -63,6 +63,32 @@ MODELO_EMBEDDINGS = "intfloat/multilingual-e5-base"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 K_FRAGMENTOS = 4               # Fragmentos recuperados por pregunta
+K_POR_TEMA = 2                 # Fragmentos extra por cada tema detectado
+
+# Búsquedas de apoyo: (patrón sin acentos y en minúsculas, consulta, texto
+# exacto que debe contener el fragmento). Los listados y datos puntuales quedan
+# lejos en la búsqueda semántica; el filtro por texto asegura recuperarlos.
+# Si cambia ese texto en la fuente, hay que actualizarlo también aquí.
+BUSQUEDAS_POR_TEMA = [
+    (r"posgrado|postgrado|maestria|doctorado",
+     "oferta educativa: posgrados, maestrías y doctorados",
+     "Maestrías"),
+    (r"carreras|licenciaturas|ingenierias|oferta educativa",
+     "oferta educativa: carreras, licenciaturas e ingenierías",
+     "Licenciaturas"),
+    (r"credito|servicio social|residencia",
+     "créditos de Servicio Social y Residencia Profesional",
+     "Créditos en los planes de estudio"),
+    (r"perfil de ingreso",
+     "perfil de ingreso de la carrera",
+     "Perfil de ingreso"),
+    (r"calendario|suspension|vacaciones|cursos|clases",
+     "calendario escolar: inicio y fin de cursos, suspensiones y vacaciones",
+     "Detalle de fechas"),
+    (r"reglamento",
+     "documentación para estudiantes: reglamento",
+     "Documentación para estudiantes"),
+]
 CARPETA_CHROMA = "chroma_db"   # Base vectorial persistente
 COLECCION = "itt"
 

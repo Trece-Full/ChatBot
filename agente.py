@@ -6,7 +6,7 @@ from langchain_openai import ChatOpenAI
 from config import (LMSTUDIO_API_KEY, LMSTUDIO_URL, MAX_TOKENS, MODELO,
                     RAZONAMIENTO, TEMPERATURA, TURNOS_HISTORIAL)
 from prompts import PERFIL_DEFAULT, construir_system_prompt
-from rag import obtener_retriever
+from rag import buscar, obtener_retriever
 
 llm = ChatOpenAI(
     base_url=LMSTUDIO_URL,
@@ -49,7 +49,7 @@ def _mensajes(pregunta: str, historial, perfil: str, usar_rag: bool = True):
         previas = [_texto(m.get("content")) for m in historial
                    if isinstance(m, dict) and m.get("role") == "user"]
         consulta = " ".join(previas[-1:] + [pregunta])
-        docs = retriever.invoke(consulta)
+        docs = buscar(retriever, consulta)
         contexto = formatear_contexto(docs)
 
     mensajes = [SystemMessage(construir_system_prompt(perfil, contexto))]

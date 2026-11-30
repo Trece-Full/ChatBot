@@ -31,12 +31,13 @@ with gr.Blocks(title="Asistente ITT") as demo:
     )
 
     with gr.Tab("💬 Asistente"):
+        # Se muestra aquí, arriba del chat; como ya está en la página,
+        # ChatInterface lo usa sin crear otro acordeón al final.
         perfil = gr.Dropdown(OPCIONES_PERFIL, value=PERFIL_DEFAULT,
-                             label="¿Quién es usted?", render=False)
+                             label="¿Quién es usted?")
         gr.ChatInterface(
             fn=responder_stream,
             additional_inputs=[perfil],
-            additional_inputs_accordion=gr.Accordion("Perfil del usuario", open=True),
             examples=EJEMPLOS,
             chatbot=gr.Chatbot(height=480, label="Asistente ITT"),
             textbox=gr.Textbox(placeholder="Escriba su pregunta sobre el ITT...",

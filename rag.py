@@ -10,6 +10,7 @@ import glob
 import os
 import re
 import shutil
+import unicodedata
 
 import config  # noqa: F401  (define USER_AGENT antes de importar los loaders)
 from langchain_chroma import Chroma
@@ -18,8 +19,9 @@ from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from config import (CARPETA_CHROMA, CARPETA_DATOS, CHUNK_OVERLAP, CHUNK_SIZE,
-                    COLECCION, K_FRAGMENTOS, MODELO_EMBEDDINGS, URLS_ITT)
+from config import (BUSQUEDAS_POR_TEMA, CARPETA_CHROMA, CARPETA_DATOS,
+                    CHUNK_OVERLAP, CHUNK_SIZE, COLECCION, K_FRAGMENTOS,
+                    K_POR_TEMA, MODELO_EMBEDDINGS, URLS_ITT)
 
 
 def _limpiar(texto: str) -> str:
@@ -125,6 +127,35 @@ def obtener_retriever(reconstruir: bool = False):
         search_type="mmr",
         search_kwargs={"k": K_FRAGMENTOS, "fetch_k": 20},
     )
+
+
+def _normalizar(texto: str) -> str:
+    """Pasa a minúsculas y quita acentos para comparar palabras."""
+    texto = unicodedata.normalize("NFD", texto.lower())
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn")
+
+
+def buscar(retriever, consulta: str):
+    """Búsqueda semántica más las búsquedas de apoyo de los temas detectados.
+
+    Los fragmentos de los temas van primero y no se repiten.
+    """
+    normalizada = _normalizar(consulta)
+    encontrados = []
+    for patron, consulta_tema, texto in BUSQUEDAS_POR_TEMA:
+        if re.search(patron, normalizada):
+            encontrados += retriever.vectorstore.similarity_search(
+                consulta_tema, k=K_POR_TEMA,
+                where_document={"$contains": texto})
+    encontrados += retriever.invoke(consulta)
+
+    unicos, vistos = [], set()
+    for d in encontrados:
+        clave = (d.metadata.get("source"), d.page_content)
+        if clave not in vistos:
+            vistos.add(clave)
+            unicos.append(d)
+    return unicos
 
 
 if __name__ == "__main__":
